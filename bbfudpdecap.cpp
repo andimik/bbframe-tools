@@ -58,6 +58,17 @@ struct layer3{
 	unsigned char payload[7264-10];
 };
 
+static unsigned char crc8(const unsigned char* d, int n) {
+	unsigned char c = 0;
+	for (int i = 0; i < n; i++)
+		for (int b = 7; b >= 0; b--) {
+			int fb = ((c >> 7) & 1) ^ ((d[i] >> b) & 1);
+			c <<= 1;
+			if (fb) c ^= 0xD5;
+		}
+	return c;
+}
+
 bool isSelected(unsigned char* buf)
 {
 	if(has_src_ip && (!(buf[0]==src_ip[0] && buf[1]==src_ip[1] && buf[2]==src_ip[2] && buf[3]==src_ip[3])))
@@ -302,8 +313,14 @@ int main(int argc, char** argv) {
 			}
 			continue;
 		}		
+		if(crc8((unsigned char*)&mylayer->header, 9) != (unsigned char)mylayer->header.Crc8) {
+			continue;
+		}
 		unsigned int bblength=mylayer->header.Dfl1<<8 | mylayer->header.Dfl2;
 		bblength>>=3;
+		if(bblength > sizeof(mylayer->payload)) {
+			continue;
+		}
 		//fprintf(stderr, "%x %x %x %x %x\n",mylayer->L3Sync, mylayer->header.MaType1, mylayer->header.MaType2, mylayer->header.Dfl1, mylayer->header.Dfl2);
 		//fprintf(stderr, "BBlength:%x\n",bblength);
                 inbuf->read(&indata[11], bblength);
