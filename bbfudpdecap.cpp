@@ -106,22 +106,27 @@ bool processBBframe(unsigned char* payload, unsigned int gseLength)
 			//START=0 STOP=0
 			else if((payload[0]&0xC0)==0x00) {
 				fragID=payload[2];
-				if(fragmentor[fragID]==0)
+				if(fragmentor[fragID]==0 || gseLength < 1 || fragmentorPos[fragID] + gseLength - 1 > fragmentorLength[fragID]) {
+					delete []fragmentor[fragID];
+					fragmentor[fragID]=0;
 					return true;
+				}
 				memcpy(&fragmentor[fragID][fragmentorPos[fragID]], &payload[3], gseLength-1);
 				fragmentorPos[fragID]+=gseLength-1;
 			}
 			//START=0 STOP=1
 			else if((payload[0]&0xC0)==0x40) {
 				fragID=payload[2];
-				if(fragmentor[fragID]==0)
+				if(fragmentor[fragID]==0 || gseLength < 5 || fragmentorPos[fragID] + gseLength - 5 > fragmentorLength[fragID]) {
+					delete []fragmentor[fragID];
+					fragmentor[fragID]=0;
 					return true;
+				}
 				memcpy(&fragmentor[fragID][fragmentorPos[fragID]], &payload[3], gseLength-5);
-				fragmentorPos[fragID]+=gseLength-1;
+				fragmentorPos[fragID]+=gseLength-5;
 				processBBframe(fragmentor[fragID],fragmentorLength[fragID]);
 				delete []fragmentor[fragID];
 				fragmentor[fragID]=0;
-
 			}
 			//START=1 STOP=1
 			else if((payload[0]&0xC0)==0xC0) {
@@ -220,7 +225,7 @@ int main(int argc, char** argv) {
 
                switch (c) {
                case 0:
-                   fprintf(stderr,"option %s", long_options[option_index].name);
+                   fprintf(stderr,"option %s\n", long_options[option_index].name);
 		   if(option_index==0) //src-ip
 		   {
 			   has_src_ip=true;
@@ -283,7 +288,6 @@ int main(int argc, char** argv) {
                fprintf(stderr,"\n");
 	       exit(1);
            }
-	unsigned char active=0;
 	inbuf=&cin;
 	outbuf=&cout;
 	struct layer3 * mylayer=(struct layer3*) indata;
