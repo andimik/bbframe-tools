@@ -281,12 +281,13 @@ int main(int argc, char** argv) {
 	{
 		fragmentor[i]=0;
 	}
-	while(1)
+	while(!inbuf->fail())
 	{
-		if(inbuf->peek() == 0xb8) break;
+		int ch = inbuf->peek();
+		if(ch == EOF || ch == 0xb8) break;
 		inbuf->read(indata,1);
-
 	}
+	if(inbuf->peek() == EOF || inbuf->fail()) return 0;
 	while(1)
 	{
                 inbuf->read(indata, 11);
